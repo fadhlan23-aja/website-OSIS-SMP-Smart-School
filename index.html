@@ -282,7 +282,7 @@
     </section>
 
 <!-- =========================================================
-     BAGIAN 4: UANG KAS OSIS (GABUNGAN HTML + LOGIKA LENGKAP)
+     BAGIAN 4: UANG KAS OSIS (AMAN + EDIT LANGSUNG ADMIN/OWNER)
      ========================================================= -->
 <section id="kas" data-canva-id="section-kas" class="editable-item relative py-16 bg-[#e6f2ff] border-b-2 border-[#eab308] overflow-hidden">
   <div class="hidden md:block absolute left-8 top-8 w-64 h-3 bg-[#eab308] angle-bar-25"></div>
@@ -291,16 +291,15 @@
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
       <div data-canva-id="kas-header" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#1565a8] flex-1 shadow-sm">
-        <h2 id="txtKasTitle" data-canva-id="txtKasTitle" class="editable-item text-2xl sm:text-3xl font-bold text-[#1565a8] mb-1"></h2>
+        <h2 id="txtKasTitle" data-canva-id="txtKasTitle" class="editable-item text-2xl sm:text-3xl font-bold text-[#1565a8] mb-1">Uang Kas OSIS</h2>
         <p class="text-[#0e4575] text-xs sm:text-base">
-          <span id="txtKasSub" data-canva-id="txtKasSub" class="editable-item"></span>
+          <span id="txtKasSub" data-canva-id="txtKasSub" class="editable-item">Rekap pemasukan, pengeluaran, dan sisa dana kas</span>
           <span id="kasSourceBadge" class="ml-1 inline-block px-2 py-0.5 rounded bg-[#1565a8] text-white border border-[#eab308] text-xs font-medium">Data Web</span>
         </p>
       </div>
       <div class="flex flex-wrap gap-2 self-start md:self-auto shrink-0">
-        <!-- Tombol khusus Admin & Owner -->
         <button type="button" onclick="toggleKasEditor()" class="admin-only hidden text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg bg-[#eab308] text-[#0e4575] border-2 border-[#1565a8] hover:bg-yellow-400 transition">
-          + Edit / Tambah Kas
+          + Tambah / Edit Kas
         </button>
         <button type="button" onclick="openAdminPanel('kas')" class="admin-only hidden text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg bg-[#1565a8] text-white border-2 border-[#eab308] hover:bg-[#0e4575] transition">
           Atur Link Google Sheets
@@ -326,13 +325,13 @@
 
     <!-- Grafik Garis -->
     <div data-canva-id="kas-chart-box" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] mb-10 shadow-sm">
-      <h3 id="txtKasChartTitle" class="text-base font-bold text-[#1565a8] mb-4">Grafik Tren Pemasukan & Pengeluaran</h3>
+      <h3 id="txtKasChartTitle" class="text-base font-bold text-[#1565a8] mb-4">Grafik Tren Kas</h3>
       <div class="relative h-72 w-full">
         <canvas id="kasLineChart"></canvas>
       </div>
     </div>
 
-    <!-- Form Edit Langsung (Khusus Admin & Owner) -->
+    <!-- Form Tambah / Edit Langsung (Khusus Admin & Owner) -->
     <div id="kasEditorPanel" class="admin-only hidden mb-6 p-5 rounded-tr-2xl rounded-bl-2xl bg-white border-2 border-[#1565a8] shadow-sm">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-sm sm:text-base font-bold text-[#1565a8]">Tambah / Edit Transaksi Kas</h3>
@@ -350,11 +349,11 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-[#0e4575] mb-1">Pemasukan (Rp)</label>
-          <input type="number" id="kasInputMasuk" min="0" value="0" placeholder="0" class="w-full px-3 py-2 text-sm rounded border border-[#93c5fd] focus:outline-none focus:border-[#1565a8]">
+          <input type="number" id="kasInputMasuk" min="0" value="0" class="w-full px-3 py-2 text-sm rounded border border-[#93c5fd] focus:outline-none focus:border-[#1565a8]">
         </div>
         <div>
           <label class="block text-xs font-semibold text-[#0e4575] mb-1">Pengeluaran (Rp)</label>
-          <input type="number" id="kasInputKeluar" min="0" value="0" placeholder="0" class="w-full px-3 py-2 text-sm rounded border border-[#93c5fd] focus:outline-none focus:border-[#1565a8]">
+          <input type="number" id="kasInputKeluar" min="0" value="0" class="w-full px-3 py-2 text-sm rounded border border-[#93c5fd] focus:outline-none focus:border-[#1565a8]">
         </div>
         <div class="sm:col-span-2 lg:col-span-5 flex gap-2 justify-end pt-2">
           <button type="button" onclick="resetKasForm()" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100">
@@ -387,174 +386,207 @@
     </div>
   </div>
 
-  <!-- Logika Uang Kas (Tambah, Edit, Hapus, Total, dan Grafik) -->
   <script>
-    let kasData = JSON.parse(localStorage.getItem('osis_kas_data')) || [
-      { tanggal: '2026-12-01', keterangan: 'Uang kas awal', pemasukan: 500000, pengeluaran: 0 },
-      { tanggal: '2026-12-08', keterangan: 'Pembelian tisu kelas', pemasukan: 0, pengeluaran: 75000 }
-    ];
+    (function () {
+      const STORAGE_KEY = 'osis_kas_data_v1';
+      let kasChartInstance = null;
 
-    let kasChartInstance = null;
-
-    function formatRupiah(angka) {
-      return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
-    }
-
-    function toggleKasEditor() {
-      const panel = document.getElementById('kasEditorPanel');
-      if (panel) panel.classList.toggle('hidden');
-    }
-
-    function resetKasForm() {
-      document.getElementById('kasDirectForm').reset();
-      document.getElementById('kasEditIndex').value = '-1';
-      document.getElementById('kasInputMasuk').value = '0';
-      document.getElementById('kasInputKeluar').value = '0';
-      document.getElementById('kasSubmitBtn').textContent = 'Simpan Transaksi';
-    }
-
-    function renderKasAll() {
-      kasData.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
-
-      const tbody = document.getElementById('kasTableBody');
-      if (!tbody) return;
-      tbody.innerHTML = '';
-
-      let totalMasuk = 0;
-      let totalKeluar = 0;
-      let saldoBerjalan = 0;
-
-      const labels = [];
-      const dataMasuk = [];
-      const dataKeluar = [];
-      const dataSaldo = [];
-
-      const adminBtn = document.querySelector('#kas .admin-only');
-      const isAdminVisible = adminBtn && !adminBtn.classList.contains('hidden');
-
-      kasData.forEach((item, index) => {
-        const masuk = Number(item.pemasukan) || 0;
-        const keluar = Number(item.pengeluaran) || 0;
-        totalMasuk += masuk;
-        totalKeluar += keluar;
-        saldoBerjalan += (masuk - keluar);
-
-        labels.push(item.tanggal);
-        dataMasuk.push(masuk);
-        dataKeluar.push(keluar);
-        dataSaldo.push(saldoBerjalan);
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-[#e6f2ff]/60 transition';
-        tr.innerHTML = `
-          <td class="px-5 py-3.5 whitespace-nowrap">${item.tanggal}</td>
-          <td class="px-5 py-3.5">${item.keterangan}</td>
-          <td class="px-5 py-3.5 text-right whitespace-nowrap text-emerald-700 font-medium">${masuk > 0 ? formatRupiah(masuk) : '-'}</td>
-          <td class="px-5 py-3.5 text-right whitespace-nowrap text-rose-700 font-medium">${keluar > 0 ? formatRupiah(keluar) : '-'}</td>
-          <td class="px-5 py-3.5 text-right whitespace-nowrap font-bold text-[#1565a8]">${formatRupiah(saldoBerjalan)}</td>
-          <td class="admin-only ${isAdminVisible ? '' : 'hidden'} px-5 py-3.5 text-center whitespace-nowrap">
-            <button type="button" onclick="editKasRow(${index})" class="text-xs px-2.5 py-1 rounded bg-[#eab308] text-[#0e4575] font-semibold mr-1 hover:bg-yellow-400">Edit</button>
-            <button type="button" onclick="deleteKasRow(${index})" class="text-xs px-2.5 py-1 rounded bg-rose-600 text-white font-semibold hover:bg-rose-700">Hapus</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById('totalPemasukan').textContent = formatRupiah(totalMasuk);
-      document.getElementById('totalPengeluaran').textContent = formatRupiah(totalKeluar);
-      document.getElementById('sisaSaldo').textContent = formatRupiah(saldoBerjalan);
-
-      const canvas = document.getElementById('kasLineChart');
-      if (canvas && typeof Chart !== 'undefined') {
-        if (kasChartInstance) {
-          kasChartInstance.destroy();
-        }
-        kasChartInstance = new Chart(canvas.getContext('2d'), {
-          type: 'line',
-          data: {
-            labels: labels,
-            datasets: [
-              {
-                label: 'Pemasukan',
-                data: dataMasuk,
-                borderColor: '#1565a8',
-                backgroundColor: 'rgba(21, 101, 168, 0.15)',
-                tension: 0.35,
-                fill: true
-              },
-              {
-                label: 'Pengeluaran',
-                data: dataKeluar,
-                borderColor: '#eab308',
-                backgroundColor: 'rgba(234, 179, 8, 0.15)',
-                tension: 0.35,
-                fill: true
-              },
-              {
-                label: 'Sisa Dana Kas',
-                data: dataSaldo,
-                borderColor: '#0e4575',
-                borderDash: [5, 5],
-                tension: 0.35,
-                fill: false
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false
+      function loadKasData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
           }
-        });
+        } catch (e) {}
+        return [
+          { tanggal: '2026-12-01', keterangan: 'Uang kas awal', pemasukan: 500000, pengeluaran: 0 },
+          { tanggal: '2026-12-08', keterangan: 'Pembelian perlengkapan', pemasukan: 0, pengeluaran: 75000 }
+        ];
       }
-    }
 
-    function saveKasTransaction(event) {
-      event.preventDefault();
-      const index = parseInt(document.getElementById('kasEditIndex').value, 10);
-      const tanggal = document.getElementById('kasInputTanggal').value;
-      const keterangan = document.getElementById('kasInputKet').value.trim();
-      const pemasukan = Number(document.getElementById('kasInputMasuk').value) || 0;
-      const pengeluaran = Number(document.getElementById('kasInputKeluar').value) || 0;
+      let kasData = loadKasData();
 
-      if (!tanggal || !keterangan) return;
+      function saveStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(kasData));
+        } catch (e) {}
+      }
 
-      const record = { tanggal, keterangan, pemasukan, pengeluaran };
+      function formatRupiah(angka) {
+        return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+      }
 
-      if (index >= 0) {
-        kasData[index] = record;
+      window.toggleKasEditor = function () {
+        const panel = document.getElementById('kasEditorPanel');
+        if (panel) panel.classList.toggle('hidden');
+      };
+
+      window.resetKasForm = function () {
+        const form = document.getElementById('kasDirectForm');
+        if (form) form.reset();
+        const idxEl = document.getElementById('kasEditIndex');
+        const masukEl = document.getElementById('kasInputMasuk');
+        const keluarEl = document.getElementById('kasInputKeluar');
+        const btnEl = document.getElementById('kasSubmitBtn');
+        if (idxEl) idxEl.value = '-1';
+        if (masukEl) masukEl.value = '0';
+        if (keluarEl) keluarEl.value = '0';
+        if (btnEl) btnEl.textContent = 'Simpan Transaksi';
+      };
+
+      window.renderKasAll = function () {
+        try {
+          kasData.sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')));
+
+          const tbody = document.getElementById('kasTableBody');
+          if (!tbody) return;
+          tbody.innerHTML = '';
+
+          let totalMasuk = 0;
+          let totalKeluar = 0;
+          let saldoBerjalan = 0;
+
+          const labels = [];
+          const dataMasuk = [];
+          const dataKeluar = [];
+          const dataSaldo = [];
+
+          const adminBtn = document.querySelector('#kas .admin-only');
+          const isAdminVisible = Boolean(adminBtn && !adminBtn.classList.contains('hidden'));
+
+          kasData.forEach((item, index) => {
+            const masuk = Number(item.pemasukan) || 0;
+            const keluar = Number(item.pengeluaran) || 0;
+            totalMasuk += masuk;
+            totalKeluar += keluar;
+            saldoBerjalan += (masuk - keluar);
+
+            labels.push(item.tanggal || '');
+            dataMasuk.push(masuk);
+            dataKeluar.push(keluar);
+            dataSaldo.push(saldoBerjalan);
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-[#e6f2ff]/60 transition';
+            tr.innerHTML = `
+              <td class="px-5 py-3.5 whitespace-nowrap">${item.tanggal || ''}</td>
+              <td class="px-5 py-3.5">${item.keterangan || ''}</td>
+              <td class="px-5 py-3.5 text-right whitespace-nowrap text-emerald-700 font-medium">${masuk > 0 ? formatRupiah(masuk) : '-'}</td>
+              <td class="px-5 py-3.5 text-right whitespace-nowrap text-rose-700 font-medium">${keluar > 0 ? formatRupiah(keluar) : '-'}</td>
+              <td class="px-5 py-3.5 text-right whitespace-nowrap font-bold text-[#1565a8]">${formatRupiah(saldoBerjalan)}</td>
+              <td class="admin-only ${isAdminVisible ? '' : 'hidden'} px-5 py-3.5 text-center whitespace-nowrap">
+                <button type="button" onclick="editKasRow(${index})" class="text-xs px-2.5 py-1 rounded bg-[#eab308] text-[#0e4575] font-semibold mr-1 hover:bg-yellow-400">Edit</button>
+                <button type="button" onclick="deleteKasRow(${index})" class="text-xs px-2.5 py-1 rounded bg-rose-600 text-white font-semibold hover:bg-rose-700">Hapus</button>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+
+          const elMasuk = document.getElementById('totalPemasukan');
+          const elKeluar = document.getElementById('totalPengeluaran');
+          const elSaldo = document.getElementById('sisaSaldo');
+          if (elMasuk) elMasuk.textContent = formatRupiah(totalMasuk);
+          if (elKeluar) elKeluar.textContent = formatRupiah(totalKeluar);
+          if (elSaldo) elSaldo.textContent = formatRupiah(saldoBerjalan);
+
+          const canvas = document.getElementById('kasLineChart');
+          if (canvas && typeof window.Chart === 'function') {
+            if (kasChartInstance) {
+              kasChartInstance.destroy();
+            }
+            kasChartInstance = new window.Chart(canvas.getContext('2d'), {
+              type: 'line',
+              data: {
+                labels: labels,
+                datasets: [
+                  {
+                    label: 'Pemasukan',
+                    data: dataMasuk,
+                    borderColor: '#1565a8',
+                    backgroundColor: 'rgba(21, 101, 168, 0.15)',
+                    tension: 0.35,
+                    fill: true
+                  },
+                  {
+                    label: 'Pengeluaran',
+                    data: dataKeluar,
+                    borderColor: '#eab308',
+                    backgroundColor: 'rgba(234, 179, 8, 0.15)',
+                    tension: 0.35,
+                    fill: true
+                  },
+                  {
+                    label: 'Sisa Dana Kas',
+                    data: dataSaldo,
+                    borderColor: '#0e4575',
+                    borderDash: [5, 5],
+                    tension: 0.35,
+                    fill: false
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false
+              }
+            });
+          }
+        } catch (e) {}
+      };
+
+      window.saveKasTransaction = function (event) {
+        if (event) event.preventDefault();
+        const index = parseInt(document.getElementById('kasEditIndex')?.value ?? '-1', 10);
+        const tanggal = document.getElementById('kasInputTanggal')?.value || '';
+        const keterangan = (document.getElementById('kasInputKet')?.value || '').trim();
+        const pemasukan = Number(document.getElementById('kasInputMasuk')?.value) || 0;
+        const pengeluaran = Number(document.getElementById('kasInputKeluar')?.value) || 0;
+
+        if (!tanggal || !keterangan) return;
+
+        const record = { tanggal, keterangan, pemasukan, pengeluaran };
+        if (index >= 0 && index < kasData.length) {
+          kasData[index] = record;
+        } else {
+          kasData.push(record);
+        }
+
+        saveStorage();
+        window.resetKasForm();
+        window.renderKasAll();
+      };
+
+      window.editKasRow = function (index) {
+        const item = kasData[index];
+        if (!item) return;
+        document.getElementById('kasEditIndex').value = String(index);
+        document.getElementById('kasInputTanggal').value = item.tanggal || '';
+        document.getElementById('kasInputKet').value = item.keterangan || '';
+        document.getElementById('kasInputMasuk').value = String(item.pemasukan || 0);
+        document.getElementById('kasInputKeluar').value = String(item.pengeluaran || 0);
+        document.getElementById('kasSubmitBtn').textContent = 'Update Transaksi';
+
+        const panel = document.getElementById('kasEditorPanel');
+        if (panel) panel.classList.remove('hidden');
+      };
+
+      window.deleteKasRow = function (index) {
+        if (!confirm('Hapus transaksi ini?')) return;
+        kasData.splice(index, 1);
+        saveStorage();
+        window.renderKasAll();
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', window.renderKasAll);
       } else {
-        kasData.push(record);
+        window.renderKasAll();
       }
-
-      localStorage.setItem('osis_kas_data', JSON.stringify(kasData));
-      resetKasForm();
-      renderKasAll();
-    }
-
-    function editKasRow(index) {
-      const item = kasData[index];
-      if (!item) return;
-      document.getElementById('kasEditIndex').value = index;
-      document.getElementById('kasInputTanggal').value = item.tanggal;
-      document.getElementById('kasInputKet').value = item.keterangan;
-      document.getElementById('kasInputMasuk').value = item.pemasukan;
-      document.getElementById('kasInputKeluar').value = item.pengeluaran;
-      document.getElementById('kasSubmitBtn').textContent = 'Update Transaksi';
-
-      const panel = document.getElementById('kasEditorPanel');
-      if (panel) panel.classList.remove('hidden');
-    }
-
-    function deleteKasRow(index) {
-      if (!confirm('Hapus transaksi ini?')) return;
-      kasData.splice(index, 1);
-      localStorage.setItem('osis_kas_data', JSON.stringify(kasData));
-      renderKasAll();
-    }
-
-    document.addEventListener('DOMContentLoaded', renderKasAll);
+    })();
   </script>
 </section>
+    
     <!-- =========================================================
          BAGIAN 5: BERITA & PENGUMUMAN
          ========================================================= -->
