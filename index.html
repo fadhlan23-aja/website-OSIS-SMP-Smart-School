@@ -281,66 +281,113 @@
       </div>
     </section>
 
-    <!-- =========================================================
-         BAGIAN 4: UANG KAS OSIS
-         ========================================================= -->
-    <section id="kas" data-canva-id="section-kas" class="editable-item relative py-16 bg-[#e6f2ff] border-b-2 border-[#eab308] overflow-hidden">
-      <div class="hidden md:block absolute left-8 top-8 w-64 h-3 bg-[#eab308] angle-bar-25"></div>
+ <!-- =========================================================
+     BAGIAN 4: UANG KAS OSIS (EDIT LANGSUNG KHUSUS ADMIN/OWNER)
+     ========================================================= -->
+<section id="kas" data-canva-id="section-kas" class="editable-item relative py-16 bg-[#e6f2ff] border-b-2 border-[#eab308] overflow-hidden">
+  <div class="hidden md:block absolute left-8 top-8 w-64 h-3 bg-[#eab308] angle-bar-25"></div>
 
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-          <div data-canva-id="kas-header" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#1565a8] flex-1 shadow-sm">
-            <h2 id="txtKasTitle" data-canva-id="txtKasTitle" class="editable-item text-2xl sm:text-3xl font-bold text-[#1565a8] mb-1"></h2>
-            <p class="text-[#0e4575] text-xs sm:text-base">
-              <span id="txtKasSub" data-canva-id="txtKasSub" class="editable-item"></span>
-              <span id="kasSourceBadge" class="ml-1 inline-block px-2 py-0.5 rounded bg-[#1565a8] text-white border border-[#eab308] text-xs font-medium">Data Contoh</span>
-            </p>
-          </div>
-          <button type="button" onclick="openAdminPanel('kas')" class="admin-only hidden self-start md:self-auto text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg bg-[#1565a8] text-white border-2 border-[#eab308] hover:bg-[#0e4575] transition shrink-0">
-            Atur Link Google Sheets
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+      <div data-canva-id="kas-header" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#1565a8] flex-1 shadow-sm">
+        <h2 id="txtKasTitle" data-canva-id="txtKasTitle" class="editable-item text-2xl sm:text-3xl font-bold text-[#1565a8] mb-1"></h2>
+        <p class="text-[#0e4575] text-xs sm:text-base">
+          <span id="txtKasSub" data-canva-id="txtKasSub" class="editable-item"></span>
+          <span id="kasSourceBadge" class="ml-1 inline-block px-2 py-0.5 rounded bg-[#1565a8] text-white border border-[#eab308] text-xs font-medium">Data Web</span>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 self-start md:self-auto shrink-0">
+        <!-- Tombol khusus Admin & Owner untuk buka/tutup form edit -->
+        <button type="button" onclick="toggleKasEditor()" class="admin-only hidden text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg bg-[#eab308] text-[#0e4575] border-2 border-[#1565a8] hover:bg-yellow-400 transition">
+          + Edit / Tambah Kas
+        </button>
+        <button type="button" onclick="openAdminPanel('kas')" class="admin-only hidden text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg bg-[#1565a8] text-white border-2 border-[#eab308] hover:bg-[#0e4575] transition">
+          Atur Link Google Sheets
+        </button>
+      </div>
+    </div>
+
+    <!-- 3 Kartu Ringkasan Atas -->
+    <div class="grid sm:grid-cols-3 gap-5 mb-10">
+      <div data-canva-id="kas-card-masuk" class="editable-item p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] shadow-sm">
+        <p id="txtKasMasukLabel" class="text-xs font-bold uppercase tracking-wider text-[#1565a8] mb-2"></p>
+        <p id="totalPemasukan" class="text-2xl sm:text-3xl font-bold text-emerald-700">Rp 0</p>
+      </div>
+      <div data-canva-id="kas-card-keluar" class="editable-item p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] shadow-sm">
+        <p id="txtKasKeluarLabel" class="text-xs font-bold uppercase tracking-wider text-[#1565a8] mb-2"></p>
+        <p id="totalPengeluaran" class="text-2xl sm:text-3xl font-bold text-rose-700">Rp 0</p>
+      </div>
+      <div data-canva-id="kas-card-saldo" class="editable-item p-6 rounded-tr-2xl rounded-bl-2xl bg-[#1565a8] border-2 border-[#eab308] text-white shadow-sm">
+        <p id="txtKasSaldoLabel" class="text-xs font-bold uppercase tracking-wider text-[#eab308] mb-2"></p>
+        <p id="sisaSaldo" class="text-2xl sm:text-3xl font-bold text-white">Rp 0</p>
+      </div>
+    </div>
+
+    <!-- Grafik Garis -->
+    <div data-canva-id="kas-chart-box" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] mb-10 shadow-sm">
+      <h3 id="txtKasChartTitle" class="text-base font-bold text-[#1565a8] mb-4"></h3>
+      <div class="relative h-72 w-full">
+        <canvas id="kasLineChart"></canvas>
+      </div>
+    </div>
+
+    <!-- FORM EDIT LANGSUNG (HANYA MUNCUL UNTUK ADMIN & OWNER) -->
+    <div id="kasEditorPanel" class="admin-only hidden mb-6 p-5 rounded-tr-2xl rounded-bl-2xl bg-white border-2 border-[#1565a8] shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm sm:text-base font-bold text-[#1565a8]">Tambah / Edit Transaksi Kas</h3>
+        <button type="button" onclick="toggleKasEditor()" class="text-xs font-semibold text-rose-600 hover:underline">Tutup</button>
+      </div>
+      <form id="kasDirectForm" onsubmit="saveKasTransaction(event)" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <input type="hidden" id="kasEditIndex" value="-1">
+        <div>
+          <label class="block text-xs font-semibold text-[#0e4575] mb-1">Tanggal</label>
+          <input type="date" id="kasInputTanggal" required class="w-full px-3 py-2 text-sm rounded border border-[#93c5fd] focus:outline-none focus:border-[#1565a8]">
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-[#0e4575] mb-1">Keterangan</label>
+          <input type="text" id="kasInputKet" placeholder="Contoh: Iuran kas / Beli tisu" required class="w-full px-3 py-2 text-sm rounded border border-[#93c5fd] focus:outline-none focus:border-[#1565a8]">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#0e4575] mb-1">Pemasukan (Rp)</label>
+          <input type="number" id="kasInputMasuk" min="0" value="0" placeholder="0" class="w-full px-3 py-2 text-sm rounded border border-[#93c5fd] focus:outline-none focus:border-[#1565a8]">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#0e4575] mb-1">Pengeluaran (Rp)</label>
+          <input type="number" id="kasInputKeluar" min="0" value="0" placeholder="0" class="w-full px-3 py-2 text-sm rounded border border-[#93c5fd] focus:outline-none focus:border-[#1565a8]">
+        </div>
+        <div class="sm:col-span-2 lg:col-span-5 flex gap-2 justify-end pt-2">
+          <button type="button" onclick="resetKasForm()" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100">
+            Batal
+          </button>
+          <button type="submit" id="kasSubmitBtn" class="px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#1565a8] text-white border border-[#eab308] hover:bg-[#0e4575]">
+            Simpan Transaksi
           </button>
         </div>
+      </form>
+    </div>
 
-        <div class="grid sm:grid-cols-3 gap-5 mb-10">
-          <div data-canva-id="kas-card-masuk" class="editable-item p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] shadow-sm">
-            <p id="txtKasMasukLabel" class="text-xs font-bold uppercase tracking-wider text-[#1565a8] mb-2"></p>
-            <p id="totalPemasukan" class="text-2xl sm:text-3xl font-bold text-emerald-700">Rp 0</p>
-          </div>
-          <div data-canva-id="kas-card-keluar" class="editable-item p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] shadow-sm">
-            <p id="txtKasKeluarLabel" class="text-xs font-bold uppercase tracking-wider text-[#1565a8] mb-2"></p>
-            <p id="totalPengeluaran" class="text-2xl sm:text-3xl font-bold text-rose-700">Rp 0</p>
-          </div>
-          <div data-canva-id="kas-card-saldo" class="editable-item p-6 rounded-tr-2xl rounded-bl-2xl bg-[#1565a8] border-2 border-[#eab308] text-white shadow-sm">
-            <p id="txtKasSaldoLabel" class="text-xs font-bold uppercase tracking-wider text-[#eab308] mb-2"></p>
-            <p id="sisaSaldo" class="text-2xl sm:text-3xl font-bold text-white">Rp 0</p>
-          </div>
-        </div>
-
-        <div data-canva-id="kas-chart-box" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] mb-10 shadow-sm">
-          <h3 id="txtKasChartTitle" class="text-base font-bold text-[#1565a8] mb-4"></h3>
-          <div class="relative h-72 w-full">
-            <canvas id="kasLineChart"></canvas>
-          </div>
-        </div>
-
-        <div data-canva-id="kas-table-box" class="editable-item rounded-tr-2xl rounded-bl-2xl border-2 border-[#eab308] overflow-hidden bg-[#f0f8ff] shadow-sm">
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
-              <thead class="bg-[#1565a8] text-white font-semibold border-b-2 border-[#eab308]">
-                <tr>
-                  <th class="px-5 py-3.5 whitespace-nowrap">Tanggal</th>
-                  <th class="px-5 py-3.5">Keterangan</th>
-                  <th class="px-5 py-3.5 text-right whitespace-nowrap">Pemasukan</th>
-                  <th class="px-5 py-3.5 text-right whitespace-nowrap">Pengeluaran</th>
-                  <th class="px-5 py-3.5 text-right whitespace-nowrap">Sisa Saldo</th>
-                </tr>
-              </thead>
-              <tbody id="kasTableBody" class="divide-y divide-[#bfdbfe] text-[#0e4575]"></tbody>
-            </table>
-          </div>
-        </div>
+    <!-- Tabel Transaksi -->
+    <div data-canva-id="kas-table-box" class="editable-item rounded-tr-2xl rounded-bl-2xl border-2 border-[#eab308] overflow-hidden bg-[#f0f8ff] shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[#1565a8] text-white font-semibold border-b-2 border-[#eab308]">
+            <tr>
+              <th class="px-5 py-3.5 whitespace-nowrap">Tanggal</th>
+              <th class="px-5 py-3.5">Keterangan</th>
+              <th class="px-5 py-3.5 text-right whitespace-nowrap">Pemasukan</th>
+              <th class="px-5 py-3.5 text-right whitespace-nowrap">Pengeluaran</th>
+              <th class="px-5 py-3.5 text-right whitespace-nowrap">Sisa Saldo</th>
+              <!-- Kolom Aksi hanya muncul untuk Admin & Owner -->
+              <th class="admin-only hidden px-5 py-3.5 text-center whitespace-nowrap">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="kasTableBody" class="divide-y divide-[#bfdbfe] text-[#0e4575]"></tbody>
+        </table>
       </div>
-    </section>
+    </div>
+  </div>
+</section>
 
     <!-- =========================================================
          BAGIAN 5: BERITA & PENGUMUMAN
