@@ -2218,12 +2218,18 @@
       showToast('Program kerja dihapus.');
     }
 
+    let editingMemberId = null;
+
     function renderAdminAnggotaTab(container) {
+      editingMemberId = null;
       draftMemberFoto = '';
       container.innerHTML = `
         <div class="space-y-5">
           <form onsubmit="addMemberAdmin(event)" class="p-4 rounded-xl bg-[#dbeafe] border border-[#1565a8]/40 space-y-3">
-            <h4 class="font-bold text-[#1565a8]">Tambah Anggota OSIS</h4>
+            <div class="flex items-center justify-between gap-2">
+              <h4 id="memberFormTitle" class="font-bold text-[#1565a8]">Tambah Anggota OSIS</h4>
+              <button type="button" id="cancelEditMemberBtn" onclick="cancelEditMember()" class="hidden px-2.5 py-1 rounded-lg bg-slate-600 text-white text-[11px] font-bold">Batal Edit</button>
+            </div>
             <div class="grid sm:grid-cols-2 gap-2.5">
               <input id="memberNamaInput" type="text" required placeholder="Nama Lengkap" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
               <input id="memberPinInput" type="text" required placeholder="PIN Login (contoh: 1234)" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
@@ -2238,7 +2244,7 @@
               </label>
               <span id="memberPhotoStatus" class="text-xs text-[#1565a8]">Belum ada foto</span>
             </div>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-[#1565a8] text-white font-bold text-xs border border-[#eab308]">+ Simpan Anggota</button>
+            <button type="submit" id="memberSubmitBtn" class="px-4 py-2 rounded-lg bg-[#1565a8] text-white font-bold text-xs border border-[#eab308]">+ Simpan Anggota</button>
           </form>
 
           <div class="space-y-2">
@@ -2252,12 +2258,42 @@
                     <p class="text-[11px] text-[#1565a8] truncate">${escapeHtml(m.divisi)} &bull; ${escapeHtml(formatAngkatan(m.kelas))}</p>
                   </div>
                 </div>
-                <button type="button" onclick="deleteMemberAdmin('${escapeHtml(m.id)}')" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold shrink-0">Hapus</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="editMemberAdmin('${escapeHtml(m.id)}')" class="px-3 py-1 rounded-lg bg-[#eab308] text-[#0e4575] text-xs font-bold">Edit</button>
+                  <button type="button" onclick="deleteMemberAdmin('${escapeHtml(m.id)}')" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Hapus</button>
+                </div>
               </div>
             `).join('')}
           </div>
         </div>
       `;
+    }
+
+    function editMemberAdmin(id) {
+      const m = (appData.members || []).find(item => item.id === id);
+      if (!m) return;
+      editingMemberId = id;
+      draftMemberFoto = m.foto || '';
+
+      document.getElementById('memberNamaInput').value = m.nama || '';
+      document.getElementById('memberPinInput').value = m.pin || '';
+      document.getElementById('memberDivisiInput').value = m.divisi || '';
+      document.getElementById('memberKelasInput').value = m.kelas || '';
+      document.getElementById('memberTugasInput').value = m.tugas || '';
+
+      const st = document.getElementById('memberPhotoStatus');
+      if (st) st.textContent = m.foto ? 'Menggunakan foto lama (upload baru jika ingin ganti)' : 'Belum ada foto';
+
+      document.getElementById('memberFormTitle').textContent = 'Edit Anggota OSIS';
+      document.getElementById('memberSubmitBtn').textContent = 'Simpan Perubahan';
+      document.getElementById('cancelEditMemberBtn').classList.remove('hidden');
+
+      document.getElementById('memberNamaInput').focus();
+      showToast('Mode edit aktif: silakan ubah data di form atas.');
+    }
+
+    function cancelEditMember() {
+      switchAdminTab('anggota');
     }
 
     function handleMemberPhotoUpload(event) {
@@ -2268,7 +2304,7 @@
         if (typeof reader.result === 'string' && isSafeImageUrl(reader.result)) {
           draftMemberFoto = reader.result;
           const st = document.getElementById('memberPhotoStatus');
-          if (st) st.textContent = 'Foto siap digunakan';
+          if (st) st.textContent = 'Foto baru siap digunakan';
         }
       };
       reader.readAsDataURL(file);
@@ -2276,13 +2312,45 @@
 
     function addMemberAdmin(e) {
       e.preventDefault();
+      const nama = document.getElementById('memberNamaInput').value.trim();
+      const pin = document.getElementById('memberPinInput').value.trim();
+      const divisi = document.getElementById('memberDivisiInput').value.trim();
+      const kelas = document.getElementById('memberKelasInput').value.trim();
+      const tugas = document.getElementById('memberTugasInput').value.trim();
+
+      if (editingMemberId) {
+        const idx = (appData.members || []).findIndex(m => m.id === editingMemberId);
+        if (idx !== -1) {
+          appData.members[idx] = {
+            ...appData.members[idx],
+            nama,
+            pin,
+            divisi,
+            kelas,
+            tugas,
+            foto: draftMemberFoto
+          };
+          // Jika anggota yang diedit sedang login, perbarui juga sesinya
+          if (currentUser && currentUser.id === editingMemberId) {
+            saveSession(appData.members[idx]);
+          }
+        }
+        editingMemberId = null;
+        draftMemberFoto = '';
+        saveData(true);
+        renderAll();
+        switchAdminTab('anggota');
+        showToast('Data anggota berhasil diperbarui.');
+        return;
+      }
+
       appData.members.push({
         id: 'm-' + Date.now(),
-        nama: document.getElementById('memberNamaInput').value.trim(),
-        pin: document.getElementById('memberPinInput').value.trim(),
-        divisi: document.getElementById('memberDivisiInput').value.trim(),
-        kelas: document.getElementById('memberKelasInput').value.trim(),
-        tugas: document.getElementById('memberTugasInput').value.trim(),
+        nama,
+        pin,
+        divisi,
+        kelas,
+        tugas,
         foto: draftMemberFoto,
         role: 'member'
       });
@@ -2294,12 +2362,14 @@
     }
 
     function deleteMemberAdmin(id) {
+      if (editingMemberId === id) editingMemberId = null;
       appData.members = (appData.members || []).filter(m => m.id !== id);
       saveData(true);
       renderAll();
       switchAdminTab('anggota');
       showToast('Anggota dihapus.');
     }
+
 
     /* Tab Uang Kas di Panel Kelola Website (Tambah/Hapus Langsung + CSV) */
     function renderAdminKasTab(container) {
