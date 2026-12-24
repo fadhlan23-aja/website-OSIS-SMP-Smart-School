@@ -2259,7 +2259,7 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="editMemberAdmin('${escapeHtml(m.id)}')" class="px-3 py-1 rounded-lg bg-[#eab308] text-[#0e4575] text-xs font-bold">Edit</button>
+                   ${isOwner() ? `<button type="button" onclick="editMemberAdmin('${escapeHtml(m.id)}')" class="px-3 py-1 rounded-lg bg-[#eab308] text-[#0e4575] text-xs font-bold">Edit</button>` : ''}
                   <button type="button" onclick="deleteMemberAdmin('${escapeHtml(m.id)}')" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Hapus</button>
                 </div>
               </div>
@@ -2270,6 +2270,10 @@
     }
 
     function editMemberAdmin(id) {
+            if (!isOwner()) {
+        showToast('Hanya Owner yang dapat mengedit data anggota.');
+        return;
+      }
       const m = (appData.members || []).find(item => item.id === id);
       if (!m) return;
       editingMemberId = id;
